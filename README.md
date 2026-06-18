@@ -1,8 +1,8 @@
 # SYMEX
 
-**Global symbolic regression fitting and ECXAI explanation refinement.**
+**Complexity-Adaptive Refinement of Faithful Explanations for Symbolic Regression**
 
-symex fits SR models (PySR / PyOperon) and explains them using a provably faithful
+SYMEX fits SR models (PySR / PyOperon) and explains them using a provably faithful
 (1+1)-ES refinement loop. A validator LLM extracts a SymPy expression from the
 natural-language explanation and compares it numerically to the original model —
 if they agree within tolerance τ, the explanation is accepted.
@@ -115,3 +115,14 @@ Load with `symex.sr.dataset_spec.load_dataset_specs(path)`.
 Five benchmark datasets ship with veritas (see `veritas/config/`):
 `diabetes_linear`, `friedman1_nonlin`, `friedman2_complex`,
 `synthetic_poly`, `synthetic_trig`.
+
+
+## Citing
+
+If you are using SYMEX please cite:
+```
+Evolving Explanations: Complexity-Adaptive Refinement of Faithful Explanations for Symbolic Regression
+Elisabeth Mayrhuber, Ting Hu, and Stephan Winkler
+ECXAI Workshop at PPSN 
+DOI: 12.3456/cool-stuff TODO!
+```

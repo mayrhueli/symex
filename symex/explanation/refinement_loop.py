@@ -1,19 +1,18 @@
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass, field
-from typing import Optional
+from dataclasses import dataclass
 
 import numpy as np
 
-from explanation.prompts import (
+from symex.explanation.prompts import (
     build_domain_explainer_prompt,
     build_validator_correction_prompt,
     build_validator_prompt,
 )
-from explanation.validator import diagnose_mismatch, numerical_equivalence
-from llm.client import OllamaClient
-from sr.expression import SRResult, safe_sympify
+from symex.explanation.validator import diagnose_mismatch, numerical_equivalence
+from symex.llm.client import OllamaClient
+from symex.sr.expression import SRResult, safe_sympify
 
 # Maximum complexity level in the (1+1)-ES loop.
 MAX_COMPLEXITY = 4

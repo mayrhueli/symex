@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from sr.expression import evaluate_expr, safe_sympify
+from symex.sr.expression import evaluate_expr, safe_sympify
 
 
 def numerical_equivalence(

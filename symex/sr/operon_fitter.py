@@ -3,8 +3,8 @@ from __future__ import annotations
 import numpy as np
 from sklearn.metrics import r2_score
 
-from sr.dataset_spec import DatasetSpec
-from sr.expression import SRResult, safe_sympify
+from symex.sr.dataset_spec import DatasetSpec
+from symex.sr.expression import SRResult, safe_sympify
 
 # Map PySR operator names → PyOperon allowed_symbols tokens.
 _PYSR_TO_OPERON_BINARY: dict[str, str] = {

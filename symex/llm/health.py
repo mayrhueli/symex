@@ -5,7 +5,7 @@ import sys
 
 import requests
 
-from llm.client import Role, _DEFAULTS, _ENV_MAP
+from symex.llm.client import Role, _DEFAULTS, _ENV_MAP
 
 
 def check_endpoint(role: Role, timeout: int = 5) -> bool:

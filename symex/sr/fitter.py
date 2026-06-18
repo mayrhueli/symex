@@ -5,8 +5,8 @@ from typing import Literal
 import numpy as np
 from sklearn.metrics import r2_score
 
-from sr.dataset_spec import DatasetSpec
-from sr.expression import SRResult, safe_sympify
+from symex.sr.dataset_spec import DatasetSpec
+from symex.sr.expression import SRResult, safe_sympify
 
 SRBackend = Literal["pysr", "operon"]
 

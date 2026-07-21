@@ -1,0 +1,96 @@
+version: "3.9"
+
+# symex standalone docker-compose
+#
+# Runs symex-api together with the two Ollama LLM containers it depends on:
+#   explainer  — generates natural-language explanations (ECXAI)
+#   validator  — extracts symbolic forms for numerical equivalence checks
+#
+# Ports exposed on the host:
+#   11434  explainer Ollama
+#   11435  validator Ollama
+#   8000   symex-api
+#
+# Usage:
+#   cp infra/.env.example infra/.env
+#   docker compose -f infra/docker-compose.yml up -d
+#   curl http://localhost:8000/health
+
+services:
+
+  # ════════════════════════════════════════════════════════════════════════════
+  # Ollama LLM containers
+  # ════════════════════════════════════════════════════════════════════════════
+
+  explainer:
+    image: ollama/ollama:latest
+    container_name: symex-explainer
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-explainer-data:/root/.ollama
+      - ./llm/explainer/Modelfile:/modelfiles/Modelfile:ro
+    environment:
+      - OLLAMA_HOST=0.0.0.0
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    restart: unless-stopped
+
+  validator:
+    image: ollama/ollama:latest
+    container_name: symex-validator
+    ports:
+      - "11435:11434"
+    volumes:
+      - ollama-validator-data:/root/.ollama
+      - ./llm/validator/Modelfile:/modelfiles/Modelfile:ro
+    environment:
+      - OLLAMA_HOST=0.0.0.0
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    restart: unless-stopped
+
+  # ════════════════════════════════════════════════════════════════════════════
+  # symex-api  (build context: ../ — the symex module root)
+  # ════════════════════════════════════════════════════════════════════════════
+
+  symex-api:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    container_name: symex-api
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - EXPLAINER_BASE_URL=http://explainer:11434
+      - VALIDATOR_BASE_URL=http://validator:11434
+      - EXPLAINER_MODEL=${EXPLAINER_MODEL:-llama3-explainer}
+      - VALIDATOR_MODEL=${VALIDATOR_MODEL:-llama3-validator}
+      - JULIA_NUM_THREADS=1
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    depends_on:
+      explainer:
+        condition: service_healthy
+      validator:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  ollama-explainer-data:
+  ollama-validator-data:

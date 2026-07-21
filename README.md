@@ -1,6 +1,7 @@
 # SYMEX
+_Complexity-Adaptive Refinement of Faithful Explanations for Symbolic Regression_
 
-**Complexity-Adaptive Refinement of Faithful Explanations for Symbolic Regression**
+<img src="docs/logo.png" class="dark-light" align="left" width="200px" style="padding: 5px 20px 10px 20px;"/>
 
 SYMEX fits SR models (PySR / PyOperon) and explains them using a provably faithful
 (1+1)-ES refinement loop. A validator LLM extracts a SymPy expression from the

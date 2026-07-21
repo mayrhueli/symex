@@ -8,15 +8,17 @@ from typing import Literal
 
 import requests
 
-Role = Literal["explainer", "validator"]
+Role = Literal["explainer", "validator", "local"]
 
 _ENV_MAP: dict[Role, tuple[str, str]] = {
     "explainer": ("EXPLAINER_BASE_URL", "EXPLAINER_MODEL"),
-    "validator": ("VALIDATOR_BASE_URL", "VALIDATOR_MODEL")
+    "validator": ("VALIDATOR_BASE_URL", "VALIDATOR_MODEL"),
+    "local":     ("LOCAL_LLM_BASE_URL", "LOCAL_LLM_MODEL"),
 }
 _DEFAULTS: dict[Role, tuple[str, str]] = {
     "explainer": ("http://localhost:11434", "llama3-explainer"),
-    "validator": ("http://localhost:11435", "llama3-validator")
+    "validator": ("http://localhost:11435", "llama3-validator"),
+    "local":     ("http://localhost:11436", "llama3-local"),
 }
 
 

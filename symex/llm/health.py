@@ -24,7 +24,7 @@ def check_all(timeout: int = 5, exit_on_failure: bool = False) -> dict[Role, boo
     Check all three Ollama containers. Prints a status line per role.
     If exit_on_failure=True and any container is unreachable, exits with code 1.
     """
-    roles: list[Role] = ["explainer", "validator"]
+    roles: list[Role] = ["explainer", "validator", "local"]
     results: dict[Role, bool] = {}
 
     for role in roles:

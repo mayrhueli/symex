@@ -34,7 +34,7 @@ def numerical_equivalence(
     if not np.all(np.isfinite(y_original)) or not np.all(np.isfinite(y_extracted)):
         return False, float("inf")
 
-    # Paper: max absolute discrepancy (not mean).
+    # Paper: max absolute discrepancy (not mean) — tighter faithfulness criterion.
     delta = float(np.max(np.abs(y_original - y_extracted)))
     return delta <= tau, delta
 

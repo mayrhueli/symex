@@ -30,7 +30,7 @@ from symex.sr.fitter import SRBackend, fit_sr
 
 app = FastAPI(
     title="symex — Global SR Explanation API",
-    description="Symbolic regression fitting + SYMEX (1+1)-ES explanation refinement loop.",
+    description="Symbolic regression fitting + ECXAI (1+1)-ES explanation refinement loop.",
     version="0.1.0",
 )
 

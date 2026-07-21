@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Optional
 
 import numpy as np
 
@@ -142,8 +143,8 @@ def _explain_and_validate_with_retry(
 
     extracted_str = _extract_expression(
         validator=validator,
-        sr_result=sr_result,
         explanation=explanation,
+        feature_names=sr_result.feature_names,
     )
 
     if extracted_str == "EXTRACTION_FAILED":
@@ -175,7 +176,6 @@ def _explain_and_validate_with_retry(
             issue = f"The extracted expression '{extracted_str}' could not be parsed."
 
         correction_prompt = build_validator_correction_prompt(
-            expr_str=sr_result.expression_str,
             explanation=explanation,
             extracted_expr_str=extracted_str,
             issue=issue,
@@ -200,13 +200,12 @@ def _explain_and_validate_with_retry(
 
 def _extract_expression(
     validator: OllamaClient,
-    sr_result: SRResult,
     explanation: str,
+    feature_names: list[str],
 ) -> str:
     prompt = build_validator_prompt(
-        expr_str=sr_result.expression_str,
         explanation=explanation,
-        feature_names=sr_result.feature_names,
+        feature_names=feature_names,
     )
     raw = validator.generate(prompt).text.strip()
     # Strip any accidental markdown code fences.

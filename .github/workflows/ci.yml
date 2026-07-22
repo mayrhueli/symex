@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  lint:
+    name: pylint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install
+        run: pip install -e ".[dev,api]" pylint
+      - name: Lint
+        # E0401: third-party packages (pysr, sympy, numpy…) are not re-installed
+        # in the lint env — suppress import-error false positives, keep all other
+        # error-category checks.
+        run: pylint symex --disable=E0401 --disable=C,R,W
+
+  test:
+    name: pytest (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install
+        run: pip install -e ".[dev,api]"
+      - name: Test
+        # PySR requires a Julia installation — tests that call fit_pysr() already
+        # guard themselves with pytest.skip() when Julia is unavailable.
+        run: pytest tests/ -v --tb=short

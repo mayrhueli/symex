@@ -189,7 +189,6 @@ of mathematical symbols (`sin`, `cos`, `sqrt`, `exp`, `log`, `Abs`, `pi`) and fe
 names as sympy `Symbol` objects. This dual namespace is required because PySR may emit
 expressions mixing both (e.g. `sin(2*pi*age) + sqrt(bmi)`).
 
----
 
 ## Explanation refinement — `explanation/refinement_loop.py`
 
@@ -242,8 +241,6 @@ return (last_explanation, c_star=-1, converged=False)
 per-feature [min, max] range observed in the training data. This avoids extrapolation
 while covering the relevant feature space.
 
----
-
 ## Numerical Validator — `explanation/validator.py`
 
 ### `numerical_equivalence(g_str, f_star, grid, tau)`
@@ -262,8 +259,6 @@ Called when validation fails. Returns a structured diagnosis identifying whether
 failure is a parse error, a dimension mismatch, or a numerical divergence — used to
 construct informative feedback for the next ECXAI attempt.
 
----
-
 ## LLM Client — `llm/client.py`
 
 `OllamaClient` is role-aware: it reads `EXPLAINER_BASE_URL` or `VALIDATOR_BASE_URL`
@@ -271,7 +266,6 @@ depending on the role passed at construction. Both `generate()` (single-turn) an
 `chat()` (multi-turn) are supported; ECXAI uses `generate()` for both the explainer
 and validator prompts.
 
----
 
 ## `POST /fit` Schema
 
@@ -343,7 +337,6 @@ Response (`RefinementResponse`):
 }
 ```
 
----
 
 ## Operator Restrictions
 
@@ -371,7 +364,7 @@ The restrictions are intentional:
 | Add a new dataset source | `sr/fitter.py: load_dataset()` — add a new `elif source == "..."` branch |
 | Swap LLM provider | `llm/client.py` — implement the same `generate()` / `chat()` interface |
 
----
+
 
 ## Citing
 

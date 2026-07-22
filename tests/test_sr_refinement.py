@@ -1,7 +1,7 @@
-"""Tests for the ECXAI (1+1)-ES SR refinement loop.
+"""Tests for the symex (1+1)-ES refinement loop.
 
 Covers:
-  - δ = max |...| (not mean) — ECXAI paper Eq. 1
+  - δ = max |...| (not mean) — symex paper Eq. 1
   - adaptive τ = 0.02·σ_y
   - sample_uniform_validation_grid draws from the correct range
   - RefinementResult delta tracking and c_star semantics
@@ -34,9 +34,6 @@ class TestDeltaIsMax:
         # f* = x0, extracted g = x0 + 0 (same) EXCEPT on the last row g = x0 + 100.
         X = np.zeros((10, 2))
         X[:, 0] = np.arange(10, dtype=float)
-        # Manually craft the comparison: original is y=x0, extracted is y=x0+epsilon
-        # where epsilon = 0 everywhere except row 9 (x0=9) where it's 50.
-        sr = _make_sr("x0")
 
         # Replace extracted expression with x0 + eps artificially via tau test:
         # delta (max) > tau but delta (mean) < tau — only max should fail.

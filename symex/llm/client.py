@@ -8,17 +8,15 @@ from typing import Literal
 
 import requests
 
-Role = Literal["explainer", "validator", "local"]
+Role = Literal["explainer", "validator"]
 
 _ENV_MAP: dict[Role, tuple[str, str]] = {
     "explainer": ("EXPLAINER_BASE_URL", "EXPLAINER_MODEL"),
     "validator": ("VALIDATOR_BASE_URL", "VALIDATOR_MODEL"),
-    "local":     ("LOCAL_LLM_BASE_URL", "LOCAL_LLM_MODEL"),
 }
 _DEFAULTS: dict[Role, tuple[str, str]] = {
     "explainer": ("http://localhost:11434", "llama3-explainer"),
     "validator": ("http://localhost:11435", "llama3-validator"),
-    "local":     ("http://localhost:11436", "llama3-local"),
 }
 
 
@@ -86,35 +84,6 @@ class OllamaClient:
         raise RuntimeError(
             f"OllamaClient({self.role}) failed after {self.max_retries} attempts: {last_exc}"
         )
-
-    def chat(self, messages: list[dict]) -> LLMResponse:
-        """Thin wrapper around /api/chat for multi-turn conversations."""
-        payload = {"model": self.model, "messages": messages, "stream": False}
-        url = f"{self.base_url}/api/chat"
-
-        last_exc: Exception | None = None
-        for attempt in range(self.max_retries):
-            try:
-                t0 = time.monotonic()
-                resp = requests.post(url, json=payload, timeout=self.timeout)
-                resp.raise_for_status()
-                latency = time.monotonic() - t0
-                text = resp.json().get("message", {}).get("content", "")
-                return LLMResponse(
-                    text=text.strip(),
-                    role=self.role,
-                    model=self.model,
-                    latency_s=latency,
-                )
-            except (requests.RequestException, json.JSONDecodeError) as exc:
-                last_exc = exc
-                if attempt < self.max_retries - 1:
-                    time.sleep(2 ** attempt)
-
-        raise RuntimeError(
-            f"OllamaClient({self.role}) chat failed after {self.max_retries} attempts: {last_exc}"
-        )
-
 
 def _collect_stream(resp: requests.Response) -> str:
     parts: list[str] = []

@@ -3,7 +3,7 @@ version: "3.9"
 # symex standalone docker-compose
 #
 # Runs symex-api together with the two Ollama LLM containers it depends on:
-#   explainer  — generates natural-language explanations (ECXAI)
+#   explainer  — generates natural-language explanations (symex refinement loop)
 #   validator  — extracts symbolic forms for numerical equivalence checks
 #
 # Ports exposed on the host:

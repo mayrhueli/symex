@@ -16,7 +16,7 @@ def numerical_equivalence(
     Numerically compare the original SymPy expression against the expression
     extracted from a natural-language explanation.
 
-    δ(g, f*) = max_{x∈X} |g(x) − f*(x)|   (ECXAI paper Eq. 1)
+    δ(g, f*) = max_{x∈X} |g(x) − f*(x)|   (symex paper Eq. 1)
 
     Faithful iff δ ≤ τ.  Returns (equivalent, delta).
     delta = inf when extraction fails or produces non-finite values.

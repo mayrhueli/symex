@@ -1,8 +1,7 @@
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass, field
-from typing import Optional
+from dataclasses import dataclass
 
 import numpy as np
 
@@ -17,7 +16,7 @@ from symex.sr.expression import SRResult, safe_sympify
 
 # Maximum complexity level in the (1+1)-ES loop.
 MAX_COMPLEXITY = 4
-# Maximum validator retry attempts per complexity level (ECXAI paper: R=2).
+# Maximum validator retry attempts per complexity level (symex paper: R=2).
 MAX_VALIDATOR_RETRIES = 2
 # Paper: validate on 200 uniformly distributed samples from the input space.
 N_VALIDATION_SAMPLES = 200

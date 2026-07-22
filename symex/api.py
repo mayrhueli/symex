@@ -26,11 +26,11 @@ from symex.schemas import (
 )
 from symex.sr.dataset_spec import DatasetSpec
 from symex.sr.expression import SRResult, adaptive_tau, safe_sympify
-from symex.sr.fitter import SRBackend, fit_sr
+from symex.sr.fitter import fit_sr
 
 app = FastAPI(
     title="symex — Global SR Explanation API",
-    description="Symbolic regression fitting + symex (1+1)-ES explanation refinement loop.",
+    description="Symbolic regression fitting + symex (1+1)-ES refinement loop.",
     version="0.1.0",
 )
 
@@ -72,7 +72,7 @@ def fit_endpoint(body: FitRequest) -> SRResultResponse:
 
 @app.post("/explain", response_model=RefinementResponse)
 def explain_endpoint(body: ExplainRequest) -> RefinementResponse:
-    """Run the ECXAI refinement loop on an already-fitted SR expression."""
+    """Run the symex refinement loop on an already-fitted SR expression."""
     X_train = np.array(body.X_train, dtype=float)
     y_train = np.array(body.y_train, dtype=float)
     tau = adaptive_tau(y_train)

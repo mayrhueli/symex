@@ -137,14 +137,70 @@ def load_dataset(spec: DatasetSpec, seed: int = 42):
         return _generate_synthetic(spec, rng)
     if spec.source == "openml":
         return _load_openml(spec, rng)
-    raise ValueError(f"Unknown source: {spec.source}")
+    if spec.source == "csv":
+        return _load_csv(spec, rng)
+    raise ValueError(f"Unknown source: {spec.source!r}. Choose from: sklearn, synthetic, openml, csv.")
 
 
-def _subsample(X, y, n_samples: int, rng: np.random.Generator):
-    if len(X) > n_samples:
+def _subsample(X, y, n_samples: int | None, rng: np.random.Generator):
+    if n_samples is not None and len(X) > n_samples:
         idx = rng.choice(len(X), size=n_samples, replace=False)
         return X[idx], y[idx]
     return X, y
+
+
+def _load_csv(spec: DatasetSpec, rng: np.random.Generator):
+    """Load a local CSV file.
+
+    Drops group_column, time_column, and any drop_columns from the feature
+    matrix. The target column is extracted separately. Subsamples if
+    spec.n_samples is set.
+
+    Raises FileNotFoundError with a clear message when the CSV is absent —
+    this keeps CI green when the proprietary data file is not present.
+    """
+    import pandas as pd
+
+    if not spec.csv_path:
+        raise ValueError(f"Dataset '{spec.name}' has source='csv' but no csv_path set.")
+
+    csv_path = spec.csv_path
+    try:
+        df = pd.read_csv(csv_path)
+    except FileNotFoundError:
+        raise FileNotFoundError(
+            f"CSV not found for dataset '{spec.name}': {csv_path}\n"
+            "Place the data file at the declared path or update csv_path in the spec."
+        )
+
+    if spec.target_column not in df.columns:
+        raise ValueError(
+            f"target_column '{spec.target_column}' not found in {csv_path}. "
+            f"Available columns: {list(df.columns)}"
+        )
+
+    # Columns to exclude from the feature matrix.
+    exclude = {spec.target_column}
+    if spec.group_column:
+        exclude.add(spec.group_column)
+    if spec.time_column:
+        exclude.add(spec.time_column)
+    for col in spec.drop_columns:
+        exclude.add(col)
+
+    feature_cols = [c for c in df.columns if c not in exclude]
+    df_feats = df[feature_cols].select_dtypes(include=[np.number])
+    feature_names = list(df_feats.columns)
+
+    valid_mask = df_feats.notna().all(axis=1) & df[spec.target_column].notna()
+    df_feats = df_feats[valid_mask]
+    y_series = df[spec.target_column][valid_mask].astype(float)
+
+    X = df_feats.to_numpy(dtype=float)
+    y = y_series.to_numpy(dtype=float)
+
+    X, y = _subsample(X, y, spec.n_samples, rng)
+    return X, y, feature_names
 
 
 def _load_sklearn(spec: DatasetSpec, rng: np.random.Generator):

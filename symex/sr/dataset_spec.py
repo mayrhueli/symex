@@ -10,14 +10,20 @@ from pydantic import BaseModel, Field
 class DatasetSpec(BaseModel):
     name: str
     description: str
-    source: Literal["sklearn", "synthetic", "openml"]
+    source: Literal["sklearn", "synthetic", "openml", "csv"]
     sklearn_dataset: Optional[str] = None
     generator: Optional[str] = None
     openml_id: Optional[int] = None
     openml_name: Optional[str] = None
     openml_version: Optional[int] = None
+    # CSV source fields
+    csv_path: Optional[str] = None
+    group_column: Optional[str] = None
+    time_column: Optional[str] = None
+    window_size: Optional[int] = None   # enable time-series windowing
+    window_step: int = 1
     drop_columns: list[str] = Field(default_factory=list)
-    n_samples: int
+    n_samples: Optional[int] = None    # None = use all rows
     noise_std: float = 0.0
     domain_context: str
     pysr_binary_ops: list[str]

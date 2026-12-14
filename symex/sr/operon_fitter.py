@@ -3,41 +3,21 @@ from __future__ import annotations
 import numpy as np
 from sklearn.metrics import r2_score
 
-from symex.sr.dataset_spec import DatasetSpec
-from symex.sr.expression import SRResult, safe_sympify
+from symex.schemas import SRFitConfig
+from symex.sr.expression import SRResult, parse_expression
 
-# Map PySR operator names → PyOperon allowed_symbols tokens.
-_PYSR_TO_OPERON_BINARY: dict[str, str] = {
-    "+": "add",
-    "-": "sub",
-    "*": "mul",
-    "/": "div",
-}
-_PYSR_TO_OPERON_UNARY: dict[str, str] = {
-    "sin": "sin",
-    "cos": "cos",
-    "sqrt": "sqrt",
-    "square": "square",
-    "abs": "abs",
-    "exp": "exp",
-    "log": "log",
-    "cbrt": "cbrt",
-    "tan": "tan",
-    "tanh": "tanh",
-    "cube": None,  # no direct operon primitive — skip
+# PySR operator name -> PyOperon symbol. "cube" has no operon primitive and is skipped.
+BINARY = {"+": "add", "-": "sub", "*": "mul", "/": "div"}
+UNARY = {
+    name: name
+    for name in ("sin", "cos", "sqrt", "square", "abs", "exp", "log", "cbrt", "tan", "tanh")
 }
 
 
-def _build_allowed_symbols(spec: DatasetSpec) -> str:
-    tokens: list[str] = ["constant", "variable"]
-    for op in spec.pysr_binary_ops:
-        mapped = _PYSR_TO_OPERON_BINARY.get(op)
-        if mapped:
-            tokens.append(mapped)
-    for op in spec.pysr_unary_ops:
-        mapped = _PYSR_TO_OPERON_UNARY.get(op)
-        if mapped:
-            tokens.append(mapped)
+def allowed_symbols(config: SRFitConfig) -> str:
+    tokens = ["constant", "variable"]
+    tokens += [BINARY[op] for op in config.pysr_binary_ops if op in BINARY]
+    tokens += [UNARY[op] for op in config.pysr_unary_ops if op in UNARY]
     return ",".join(tokens)
 
 
@@ -46,85 +26,52 @@ def fit_operon(
     y_train: np.ndarray,
     X_test: np.ndarray,
     y_test: np.ndarray,
-    spec: DatasetSpec,
+    config: SRFitConfig,
     feature_names: list[str],
     seed: int = 0,
     n_iterations: int = 1000,
 ) -> SRResult:
-    """
-    Fit symbolic regression using PyOperon and return a unified SRResult.
-
-    n_iterations maps to PyOperon's ``generations`` parameter.
-    Pareto-front selection uses: score = r2_test - 0.005 * complexity.
-    """
-    try:
-        from pyoperon.sklearn import SymbolicRegressor
-    except ImportError as exc:
-        raise ImportError(
-            "PyOperon is not installed. "
-            "Install it with: pip install pyoperon"
-        ) from exc
-
-    allowed = _build_allowed_symbols(spec)
+    """Fit PyOperon (n_iterations = generations) and select from the Pareto
+    front with the same score as the PySR backend."""
+    from pyoperon.sklearn import SymbolicRegressor
 
     model = SymbolicRegressor(
-        allowed_symbols=allowed,
+        allowed_symbols=allowed_symbols(config),
         objectives=["r2", "length"],
         population_size=1000,
         pool_size=200,
-        max_length=spec.pysr_maxsize,
+        max_length=config.pysr_maxsize,
         generations=n_iterations,
         tournament_size=5,
         crossover_probability=0.9,
         mutation_probability=0.1,
         random_state=seed,
-        max_time=0,  # no wall-clock limit; use generation limit
+        max_time=0,  # no wall-clock limit, the generation limit applies
         n_threads=1,
     )
     model.fit(X_train, y_train)
 
-    best_expr_str, best_complexity, best_r2_test = _select_from_pareto(
-        model=model,
-        X_test=X_test,
-        y_test=y_test,
-        feature_names=feature_names,
-    )
-
-    sympy_expr = safe_sympify(best_expr_str, feature_names)
-    if sympy_expr is None:
-        import sympy as sp
-        sympy_expr = sp.sympify(best_expr_str)
-
-    y_train_pred = model.predict(X_train)
-    r2_train = float(r2_score(y_train, y_train_pred))
+    expr_str, complexity, r2_test = select_from_pareto(model, X_test, y_test, feature_names)
+    r2_train = float(r2_score(y_train, model.predict(X_train)))
 
     return SRResult(
-        expression_str=best_expr_str,
-        sympy_expr=sympy_expr,
+        expression_str=expr_str,
+        sympy_expr=parse_expression(expr_str, feature_names),
         r2_train=r2_train,
-        r2_test=best_r2_test,
-        complexity=best_complexity,
+        r2_test=r2_test,
+        complexity=complexity,
         feature_names=feature_names,
     )
 
 
-def _select_from_pareto(
-    model,
-    X_test: np.ndarray,
-    y_test: np.ndarray,
-    feature_names: list[str],
+def select_from_pareto(
+    model, X_test: np.ndarray, y_test: np.ndarray, feature_names: list[str]
 ) -> tuple[str, int, float]:
-    """
-    Select the best candidate from the Pareto front using:
-        score = r2_test - 0.005 * complexity
-    Falls back to model.model_ if the Pareto front is empty.
-    """
-    pf: list[dict] = model.pareto_front_ or []
-
     best_score = float("-inf")
-    best: tuple[str, int, float] | None = None
+    best = None
 
-    for entry in pf:
+    for entry in model.pareto_front_ or []:
+        # A candidate that cannot be evaluated or printed is not eligible.
         try:
             tree = entry["tree"]
             y_pred = model.evaluate_model(tree, X_test)
@@ -135,18 +82,16 @@ def _select_from_pareto(
             score = r2 - 0.005 * complexity
             if score > best_score:
                 best_score = score
-                expr_str = model.get_model_string(tree, names=feature_names)
-                best = (expr_str, complexity, r2)
+                best = (model.get_model_string(tree, names=feature_names), complexity, r2)
         except Exception:
             continue
 
     if best is not None:
         return best
 
-    # Single-model fallback using the fitted model_
-    tree = model.model_
+    # Empty or unusable front: fall back to the single fitted model.
     y_pred = model.predict(X_test)
     r2_test = float(r2_score(y_test, y_pred)) if np.all(np.isfinite(y_pred)) else float("-inf")
-    expr_str = model.get_model_string(tree, names=feature_names)
+    expr_str = model.get_model_string(model.model_, names=feature_names)
     complexity = int(getattr(model, "complexity_", len(expr_str)))
     return expr_str, complexity, r2_test

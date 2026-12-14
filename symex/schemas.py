@@ -1,13 +1,9 @@
-"""Pydantic request/response schemas for the symex REST API."""
 from __future__ import annotations
-
-from typing import Optional
 
 from pydantic import BaseModel
 
 
 class SRFitConfig(BaseModel):
-    """SR operator config — subset of DatasetSpec needed for fitting."""
     pysr_binary_ops: list[str] = ["+", "-", "*", "/"]
     pysr_unary_ops: list[str] = []
     pysr_parsimony: float = 0.0032
@@ -39,8 +35,9 @@ class ExplainRequest(BaseModel):
     expression_str: str
     feature_names: list[str]
     domain_context: str
-    X_train: list[list[float]]   # used to derive validation grid bounds
-    y_train: list[float]         # used to derive adaptive tau = 0.02 * std(y)
+    # training data gives the validation box and tau = 0.02 * std(y)
+    X_train: list[list[float]]
+    y_train: list[float]
 
 
 class RefinementResponse(BaseModel):
@@ -48,8 +45,9 @@ class RefinementResponse(BaseModel):
     c_star: int
     converged: bool
     latency_s: float
-    delta_c0: float
-    delta_c1: float
-    delta_c2: float
-    delta_c3: float
-    delta_c4: float
+    # -1: level not reached. null: extraction failed at that level (delta = inf).
+    delta_c0: float | None
+    delta_c1: float | None
+    delta_c2: float | None
+    delta_c3: float | None
+    delta_c4: float | None

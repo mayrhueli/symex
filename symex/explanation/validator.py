@@ -12,14 +12,10 @@ def numerical_equivalence(
     X_sample: np.ndarray,
     tau: float,
 ) -> tuple[bool, float]:
-    """
-    Numerically compare the original SymPy expression against the expression
-    extracted from a natural-language explanation.
+    """delta = max |g(x) - f*(x)| over X_sample; faithful iff delta <= tau.
 
-    δ(g, f*) = max_{x∈X} |g(x) − f*(x)|   (symex paper Eq. 1)
-
-    Faithful iff δ ≤ τ.  Returns (equivalent, delta).
-    delta = inf when extraction fails or produces non-finite values.
+    delta is inf when the extracted string does not parse, cannot be
+    evaluated, or gives non-finite values.
     """
     extracted = safe_sympify(extracted_expr_str, feature_names)
     if extracted is None:
@@ -34,7 +30,6 @@ def numerical_equivalence(
     if not np.all(np.isfinite(y_original)) or not np.all(np.isfinite(y_extracted)):
         return False, float("inf")
 
-    # Paper: max absolute discrepancy (not mean) — tighter faithfulness criterion.
     delta = float(np.max(np.abs(y_original - y_extracted)))
     return delta <= tau, delta
 
@@ -47,13 +42,10 @@ def diagnose_mismatch(
     delta: float,
     tau: float,
 ) -> str:
-    """
-    Produce a human-readable diagnosis string to include in the correction prompt.
-    Helps the validator LLM understand WHY its extraction was wrong.
-    """
+    """Text for the correction prompt, telling the validator why it was wrong."""
     try:
         y_orig = evaluate_expr(original_expr, X_sample, feature_names)
-        y_extr = evaluate_expr(extracted_expr, X_sample, feature_names)
+        evaluate_expr(extracted_expr, X_sample, feature_names)
     except Exception:
         return f"The extracted expression could not be evaluated (delta=inf, tau={tau:.6f})."
 
@@ -63,7 +55,10 @@ def diagnose_mismatch(
     if relative_error > 5:
         kind = "wrong magnitude — the extracted expression is off by more than 5x the target scale"
     elif relative_error > 0.5:
-        kind = "wrong coefficients — the extracted expression has the right structure but wrong numeric values"
+        kind = (
+            "wrong coefficients — the extracted expression has the right structure "
+            "but wrong numeric values"
+        )
     else:
         kind = "missing or extra terms — the extracted expression is close but not matching"
 

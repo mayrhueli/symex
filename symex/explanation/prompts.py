@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-# Complexity level descriptions for the (1+1)-ES refinement loop.
-COMPLEXITY_DESCRIPTIONS: dict[int, str] = {
+COMPLEXITY_DESCRIPTIONS = {
     0: "one sentence describing the overall trend (which features drive the output up or down)",
     1: "feature directions — for each active feature state whether increasing it raises or lowers the output",
     2: "magnitudes and relative importance — quantify how much each feature contributes relative to the others",
